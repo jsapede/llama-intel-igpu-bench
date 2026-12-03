@@ -1,0 +1,7 @@
+# Build artifacts
+llama.cpp/
+models/
+*.gguf
+
+# Local benchmark output
+results/local-run.txt
