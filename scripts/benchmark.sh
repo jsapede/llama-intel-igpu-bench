@@ -18,6 +18,16 @@ if [ ! -f "$MODEL" ]; then
     exit 1
 fi
 
+# Locate OpenVINO runtime libs/plugins. Sourcing setupvars.sh inside a function
+# keeps it from running `shift` on this script's positional parameters.
+load_openvino_env() {
+    local setup="${OpenVINO_SETUP:-/opt/intel/openvino/setupvars.sh}"
+    if [ -f "$setup" ]; then
+        . "$setup" >/dev/null 2>&1 || true
+    fi
+}
+load_openvino_env
+
 run_bench() {
     local label="$1"; shift
     local bench="$1"; shift
@@ -40,6 +50,8 @@ VK="$REPO_ROOT/llama.cpp/build-vulkan/bin/llama-bench"
 run_bench "AVX2 native (CPU)" "$AVX2" env
 
 if [ -x "$OV" ]; then
+    # NOTE: llama-bench defaults to the OpenVINO CPU plugin. The GPU result is
+    # only valid with GGML_OPENVINO_DEVICE=GPU explicitly set, as below.
     run_bench "OpenVINO CPU plugin" "$OV" env GGML_OPENVINO_DEVICE=CPU
     run_bench "OpenVINO GPU (iGPU)" "$OV" env GGML_OPENVINO_DEVICE=GPU
 else

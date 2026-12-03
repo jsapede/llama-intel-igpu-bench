@@ -31,6 +31,15 @@ if [ ! -f "$OpenVINO_DIR/OpenVINOConfig.cmake" ]; then
     exit 1
 fi
 
+# ggml-openvino compiles against the OpenCL headers. Debian ships them only with
+# the -dev packages; without them cmake fails with:
+#   Could NOT find OpenCL (missing: OpenCL_LIBRARY OpenCL_INCLUDE_DIR)
+if [ ! -f /usr/include/CL/cl.h ]; then
+    echo "ERROR: OpenCL headers missing (required by GGML_OPENVINO)." >&2
+    echo "  Run: sudo ./scripts/install-deps-openvino.sh" >&2
+    exit 1
+fi
+
 if [ ! -d "$LLAMA_DIR/.git" ]; then
     echo ">> Cloning llama.cpp into $LLAMA_DIR"
     git clone --depth 1 "$LLAMA_REPO" "$LLAMA_DIR"

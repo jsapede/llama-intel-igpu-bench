@@ -24,6 +24,18 @@ PORT="${PORT:-8080}"
 CTX="${CTX:-8192}"
 
 backend="${1:-avx2}"; shift || true
+args=("$@")
+
+# OpenVINO runtime libs/plugins are located through setupvars.sh. It must be
+# sourced inside a function: the script runs `shift` on the caller's positional
+# parameters, which would silently eat this script's arguments if sourced at the
+# top level (the "-p/-n" disappearing bug seen in practice).
+load_openvino_env() {
+    local setup="${OpenVINO_SETUP:-/opt/intel/openvino/setupvars.sh}"
+    if [ -f "$setup" ]; then
+        . "$setup" >/dev/null 2>&1 || true
+    fi
+}
 
 case "$backend" in
     avx2)
@@ -32,10 +44,12 @@ case "$backend" in
     openvino-gpu)
         BIN="$REPO_ROOT/llama.cpp/build-openvino/bin/llama-server"
         export GGML_OPENVINO_DEVICE=GPU
+        load_openvino_env
         ;;
     openvino-cpu)
         BIN="$REPO_ROOT/llama.cpp/build-openvino/bin/llama-server"
         export GGML_OPENVINO_DEVICE=CPU
+        load_openvino_env
         ;;
     vulkan)
         BIN="$REPO_ROOT/llama.cpp/build-vulkan/bin/llama-server"
@@ -52,4 +66,4 @@ if [ ! -x "$BIN" ]; then
 fi
 
 echo ">> Starting $backend on http://$HOST:$PORT (ctx=$CTX)"
-exec "$BIN" -m "$MODEL" --jinja -c "$CTX" --host "$HOST" --port "$PORT" "$@"
+exec "$BIN" -m "$MODEL" --jinja -c "$CTX" --host "$HOST" --port "$PORT" "${args[@]}"

@@ -294,5 +294,37 @@ Then compare with `results/benchmarks.md`.
 | `Number of platforms 0` in `clinfo` | no ICD | install the ICD for your GPU gen |
 | `Core().available_devices` lacks GPU | driver/ICD missing or topology | install legacy drivers, check `/dev/dri` |
 | CMake `Could not find SPIRV-Headers` | Debian lacks the config | `build-vulkan.sh` writes it |
+| CMake `Could NOT find OpenCL` | OpenCL -dev headers missing | `sudo ./scripts/install-deps-openvino.sh` |
+| CLI ignores `-p`/`-n`/`--reasoning-*` in a wrapper | `setupvars.sh` runs `shift` on the caller's params | source it inside a function (the scripts here do) |
+| `llama-bench` OpenVINO numbers look like CPU | OpenVINO defaults to the CPU plugin | set `GGML_OPENVINO_DEVICE=GPU` explicitly |
+| `-no-cnv` rejected as invalid | flag removed upstream | use `-st` / `--single-turn` |
 | bench hangs, process in `D` | RAM exhausted by concurrent runs | kill all `llama-bench`, run one |
 | `vulkaninfo` shows only `llvmpipe` | ANV ICD not loaded | install `mesa-vulkan-drivers`, check `/dev/dri` perms |
+
+## 11. Reasoning / thinking tokens
+
+Models that emit `<think>` blocks produce a reasoning channel. It is **test-time
+compute**: extra forward passes used as a scratchpad, not a faithful
+explanation. It helps multi-step tasks (arithmetic, planning, disambiguation,
+choosing among many close tools) and costs latency plus tokens.
+
+It does **not** help direct tasks such as a plain tool call. Measured on a
+1.7B home-automation model, tool-call requests produced **0/5 reasoning blocks**
+and identical token counts/latency with or without the budget flag.
+
+Control flags (this llama.cpp build):
+
+```bash
+--reasoning-budget 0        # no thinking at all (immediate end)
+-rea off                    # disable the reasoning channel in chat
+--reasoning-format none     # does NOT disable thinking: leaves tags in content
+```
+
+`llama-cli` shows thinking as `[Start thinking]`; `llama-server` puts it in
+`reasoning_content` and leaves `content` clean (`--reasoning-format deepseek`).
+
+## 12. Warm measurement
+
+For representative numbers, warm up first (one request) and chain several
+phrases; a single cold request mostly measures first-token and template cost.
+Use `-r 3` or more in `llama-bench` and run one backend at a time.

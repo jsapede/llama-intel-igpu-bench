@@ -56,6 +56,8 @@ cd llama-intel-igpu-bench
 
 # 1. System deps (Debian/Ubuntu)
 sudo ./scripts/install-deps-base.sh
+sudo ./scripts/install-deps-vulkan.sh    # Vulkan/Mesa + glslc + SPIR-V
+sudo ./scripts/install-deps-openvino.sh  # OpenCL headers + Level Zero loader + clinfo
 
 # 2. Build the three backends (installs llama.cpp under ./llama.cpp)
 ./scripts/build-avx2.sh
@@ -80,6 +82,7 @@ Each script is self-contained and documents its own prerequisites at the top.
 └── scripts/
     ├── install-deps-base.sh    # compilers, cmake, ninja
     ├── install-deps-vulkan.sh  # vulkan loader, Mesa drivers, glslc, spirv
+    ├── install-deps-openvino.sh# OpenCL headers, Level Zero loader, clinfo
     ├── build-avx2.sh
     ├── build-openvino.sh
     ├── build-vulkan.sh
