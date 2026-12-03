@@ -100,4 +100,4 @@ trade-off between CPU and iGPU is structural on this generation.
 
 ## License
 
-MIT — see `LICENSE`.
+GNU General Public License v3.0 — see `LICENSE`.
